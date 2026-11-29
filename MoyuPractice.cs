@@ -17,6 +17,11 @@ using System.Windows.Forms;
 internal static class Program
 {
     internal const string AppName = "词间";
+#if CIJIAN_STARTER
+    internal const string ProfileDirectory = "MoyuPracticeStarter";
+#else
+    internal const string ProfileDirectory = "MoyuPractice";
+#endif
     internal static readonly Icon AppIcon = LoadIcon();
 
     private static Icon LoadIcon()
@@ -41,7 +46,7 @@ internal static class Program
         if (args.Length == 2 && (args[0] == "--test-save-brush" || args[0] == "--test-resume-brush"))
             return PracticeWindow.TestBrushRestart(Path.GetFullPath(args[1]), args[0] == "--test-save-brush");
         bool firstInstance;
-        using (var instance = new System.Threading.Mutex(true, "Local\\MoyuPractice", out firstInstance))
+        using (var instance = new System.Threading.Mutex(true, "Local\\" + ProfileDirectory, out firstInstance))
         {
             if (!firstInstance) return 0;
             using (var context = new PracticeContext())
@@ -816,7 +821,7 @@ internal sealed class PracticeWindow : Form
     {
         today = clock ?? (() => DateTime.Today);
         statePath = path ?? Path.Combine(Environment.GetFolderPath(
-            Environment.SpecialFolder.LocalApplicationData), "MoyuPractice", "progress.txt");
+            Environment.SpecialFolder.LocalApplicationData), Program.ProfileDirectory, "progress.txt");
         backUpOldProgress = path == null;
         int savedMode;
         bool speakAutomatically;

@@ -81,7 +81,7 @@
 
 ## 从源码构建
 
-项目自有代码和 `data/starter.tsv` 中的原创示例词表采用 [MIT 许可证](LICENSE)。[第三方声明](THIRD-PARTY-NOTICES)记录了 FSRS-6 的参考实现。GitHub Actions 使用 64 词的示例词表编译和测试。完整考研词库请自行准备。
+项目自有代码和 `data/starter.tsv` 中的原创示例词表采用 [MIT 许可证](LICENSE)。[第三方声明](THIRD-PARTY-NOTICES)记录了 FSRS-6 的参考实现。GitHub Actions 使用 64 词的示例词表编译和测试。这个构建的进度保存在 `%LOCALAPPDATA%\MoyuPracticeStarter`。完整考研词库请自行准备。
 
 在 Windows 上使用 PowerShell 和系统的 64 位 .NET Framework 4.x 编译环境。考研词频表需自行准备，至少包含 51 个不同词条，使用 UTF-8 编码。每行依次写单词和释义，中间用一个 Tab 分隔。
 
