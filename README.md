@@ -4,7 +4,7 @@
 
 [GitHub 发布页](https://github.com/isL-dev-lj/cijian/releases) · [快速上手](#快速上手) · [复习规则](#复习规则) · [导入阅读生词](#导入阅读生词) · [从源码构建](#从源码构建)
 
-本文对应 **1.6.1 预览版**。
+本文对应 **1.6.2 预览版**。
 
 ## 快速上手
 
@@ -16,6 +16,7 @@
 | --- | --- |
 | 打开或收起浮窗 | 默认 `Ctrl+Shift+O`。被占用时尝试 `Ctrl+Shift+F10`。 |
 | 收起浮窗 | 按 `Esc`，或点击浮窗右上角的 ×。 |
+| 标熟当前词 | 在考研或六级单词的「记忆」模式，以及考研的「词义复习」中按 `Ctrl+S`。立即换词，并将当前词移出该词库的复习队列。 |
 | 移动浮窗 | 按住拼写行、词义或空白处拖动。本次运行中，再次呼出会沿用拖动后的位置。 |
 | 播放发音 | 点击拼写行。 |
 | 打开管理窗口 | 双击系统托盘的词间图标，或在右键菜单选择「管理练习」。 |
@@ -35,7 +36,7 @@
 
 考研词在「记忆」中评为「模糊」或「忘了」后，可切换到「词义复习」补练。看到英文后先想中文，按空格或点击核对释义，再按 `1`、`2`、`3` 选择「记得」「模糊」「忘了」。暂无待补练词时，可以回到「记忆」继续练拼写。该词的拼写评级恢复到「记得」后，会移出补练队列。
 
-词义复习时按 `F2` 可以标熟，约 14 天后抽查。误按评分或标熟时，用 `Ctrl+Z` 撤销上一次操作。
+词义复习时也可以按 `F2` 标熟。误按评分或标熟时，用 `Ctrl+Z` 撤销上一次词义复习操作。
 
 ## 复习规则
 
@@ -80,6 +81,8 @@
 
 ## 从源码构建
 
+项目自有代码和 `data/starter.tsv` 中的原创示例词表采用 [MIT 许可证](LICENSE)。[第三方声明](THIRD-PARTY-NOTICES)记录了 FSRS-6 的参考实现。GitHub Actions 使用 64 词的示例词表编译和测试。完整考研词库请自行准备。
+
 在 Windows 上使用 PowerShell 和系统的 64 位 .NET Framework 4.x 编译环境。考研词频表需自行准备，至少包含 51 个不同词条，使用 UTF-8 编码。每行依次写单词和释义，中间用一个 Tab 分隔。
 
 ```powershell
@@ -87,6 +90,18 @@
 ```
 
 脚本会编译程序、运行自检，并生成 `dist\Cijian-Update.zip`。参数 `-Repository` 决定应用内的 GitHub 更新页地址。可通过 `-FrequencyList` 提供 UTF-8 通用词频表，每行一个词，按频率从高到低排列。提交词库或将其打入公开发行包前，请确认拥有相应的分发权限。
+
+### Code signing policy
+
+便携版的 Windows 签名使用 [SignPath](https://signpath.org/) 的 GitHub 构建集成。词间正在准备申请 Free code signing provided by SignPath.io, certificate by SignPath Foundation。只有通过 SignPath 审批并完成 Windows 验签的包才标为已签名。代码提交、审阅和签名批准由仓库维护者 [isL-dev-lj](https://github.com/isL-dev-lj) 负责。
+
+1. 在 SignPath 项目里关联此 GitHub 仓库及 GitHub.com 可信构建系统，创建公开签名策略并启用源代码验证。将 [便携 EXE 配置](.github/signpath/portable-exe.xml) 导入为 `portable-exe`。
+2. 在仓库设置添加 `SIGNPATH_ORGANIZATION_ID`、`SIGNPATH_PROJECT_SLUG`、`SIGNPATH_SIGNING_POLICY_SLUG` 三个 Actions 变量。将 SignPath 提交账户的 API token 保存为 Actions secret `SIGNPATH_API_TOKEN`。
+3. 在默认分支手动运行 **Windows build and SignPath**，勾选 `sign`，再到 SignPath 审批请求。工作流会验签并上传带签名的入门词表便携 ZIP。应用内更新包仍使用词间的独立发布签名。
+
+### 隐私
+
+词间将学习进度、设置和导入的生词保存在本机。启用自动朗读或手动播放单词、短语时，当前英文词条会发送给有道以获得发音。打开更新页会访问 GitHub。自动导入从你指定的本地目录读取文件。
 
 ### 维护者发布
 

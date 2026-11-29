@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="product-version" required="true" />
+    <parameter name="file-version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="Cijian.exe" product-name="词间"
+             product-version="${product-version}" file-version="${file-version}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>
