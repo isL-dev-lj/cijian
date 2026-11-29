@@ -1,0 +1,81 @@
+name: Windows build and SignPath
+
+on:
+  push:
+    branches: [main, signpath-setup]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: Request SignPath signing for this build
+        type: boolean
+        default: false
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and self-test with the starter vocabulary
+        id: build
+        shell: pwsh
+        run: |
+          $wordList = (Resolve-Path -LiteralPath 'data/starter.tsv').Path
+          $package = ./Build-Release.ps1 -Repository $env:GITHUB_REPOSITORY -WordList $wordList -StarterBuild -OutputDirectory 'dist'
+          Expand-Archive -LiteralPath $package.FullName -DestinationPath 'dist/unsigned'
+          $file = Get-Item -LiteralPath 'dist/unsigned/Cijian.exe'
+          $version = $file.VersionInfo
+          "product_version=$($version.ProductVersion)" >> $env:GITHUB_OUTPUT
+          "file_version=$($version.FileVersion)" >> $env:GITHUB_OUTPUT
+      - name: Upload unsigned executable
+        id: artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: Cijian-starter-unsigned
+          path: dist/unsigned/Cijian.exe
+          if-no-files-found: error
+      - name: Check signing was requested on the default branch
+        if: github.event_name == 'workflow_dispatch' && inputs.sign && github.ref_name != github.event.repository.default_branch
+        shell: pwsh
+        run: throw 'Request signing from the default branch.'
+      - name: Request Windows signature and download signed executable
+        if: github.event_name == 'workflow_dispatch' && inputs.sign && github.ref_name == github.event.repository.default_branch
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: portable-exe
+          github-artifact-id: ${{ steps.artifact.outputs.artifact-id }}
+          parameters: |
+            product-version: ${{ toJSON(steps.build.outputs.product_version) }}
+            file-version: ${{ toJSON(steps.build.outputs.file_version) }}
+          wait-for-completion-timeout-in-seconds: '1200'
+          output-artifact-directory: dist/signed
+      - name: Verify Windows signature and package the portable build
+        if: github.event_name == 'workflow_dispatch' && inputs.sign && github.ref_name == github.event.repository.default_branch
+        shell: pwsh
+        run: |
+          $file = Get-Item -LiteralPath 'dist/signed/Cijian.exe'
+          $signature = Get-AuthenticodeSignature -LiteralPath $file.FullName
+          if ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate) {
+            throw "Expected a trusted Authenticode signature and a timestamp. Status: $($signature.Status)."
+          }
+          $files = @($file.FullName, 'LICENSE', 'THIRD-PARTY-NOTICES')
+          Compress-Archive -LiteralPath $files -DestinationPath 'dist/Cijian-Starter-Signed-Portable.zip'
+      - name: Upload signed portable build
+        if: github.event_name == 'workflow_dispatch' && inputs.sign && github.ref_name == github.event.repository.default_branch
+        uses: actions/upload-artifact@v7
+        with:
+          name: Cijian-starter-signed
+          path: dist/Cijian-Starter-Signed-Portable.zip
+          if-no-files-found: error
